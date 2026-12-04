@@ -1,6 +1,6 @@
 Function
 Whitespace
-String
+Function
 Whitespace
 String
 Whitespace
@@ -8,7 +8,7 @@ Punctuation
 Whitespace
 Function
 Whitespace
-String
+Function
 Whitespace
 String
 Whitespace
