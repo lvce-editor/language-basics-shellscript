@@ -84,6 +84,9 @@ const RE_VARIABLE_NAME = /^[a-zA-Z\_\/\-\$][a-zA-Z\_\/\-\$#\d\-]*/
 const RE_UNQUOTED_ARGUMENT = /^[^\s"'\x60\\$;&|()<>{}\[\]]+/
 const RE_REDIRECTION = /^(?:&>>?|[<>]&|<>|>\|)/
 const RE_COMMAND_WITH_ARGUMENTS = /^[a-zA-Z_./][\w./+-]*(?=[ \t]+[^\s#;&|()<>])/
+const RE_SUDO_PREFIX =
+  /^[ \t]+(?:(?:-[ABbEHikNnPSs]+|--(?:askpass|background|bell|login|no-update|non-interactive|preserve-env|preserve-groups|reset-timestamp|set-home|shell)|(?:-[CDghpRTu][ \t]*|--(?:chdir|chroot|close-from|command-timeout|group|host|prompt|user)(?:=|[ \t]+))[\w./-]+)[ \t]+)*(?:--[ \t]+)?/
+const RE_SUDO_COMMAND = /^[\w./][\w./+-]*(?=$|[\s;&|()<>])/
 const RE_COMMAND_SEPARATOR = /^(?:&&|\|\||[;&|])/
 const RE_PUNCTUATION = /^[:,;\{\}\[\]\.=\(\)<>\!\|\+\&\>\)]/
 const RE_NUMERIC = /^\d+(?=\s|[;<>]|$)/
@@ -162,6 +165,7 @@ export const tokenizeLine = (line, lineState) => {
   let next = null
   let index = 0
   let commandStart = 0
+  let sudoCommandStart = -1
   let continued = false
   let tokens = []
   let token = TokenType.None
@@ -409,7 +413,6 @@ export const tokenizeLine = (line, lineState) => {
             case 'sponge':
             case 'start-stop-daemon':
             case 'stty':
-            case 'sudo':
             case 'suspend':
             case 'tail':
             case 'tar':
@@ -461,6 +464,15 @@ export const tokenizeLine = (line, lineState) => {
               token = TokenType.Function
               state = State.AfterFunctionName
               break
+            case 'sudo': {
+              const prefix = part.slice(next[0].length).match(RE_SUDO_PREFIX)
+              if (prefix) {
+                sudoCommandStart = index + next[0].length + prefix[0].length
+              }
+              token = TokenType.Function
+              state = State.AfterFunctionName
+              break
+            }
             case 'true':
             case 'false':
               token = TokenType.LanguageConstant
@@ -640,6 +652,11 @@ export const tokenizeLine = (line, lineState) => {
         if ((next = part.match(RE_WHITESPACE))) {
           token = TokenType.Whitespace
           state = State.AfterFunctionName
+        } else if (
+          index === sudoCommandStart &&
+          (next = part.match(RE_SUDO_COMMAND))
+        ) {
+          token = TokenType.Function
         } else if (
           (next = part.match(RE_HEREDOC_START)) &&
           isHeredocStart(line, index)
