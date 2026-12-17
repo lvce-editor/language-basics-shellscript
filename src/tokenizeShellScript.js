@@ -73,8 +73,7 @@ const RE_ESCAPED = /^\\./
 const RE_QUOTE_SINGLE = /^'/
 const RE_QUOTE_BACKTICK = /^`/
 const RE_STRING_DOUBLE_QUOTE_CONTENT = /^(?:\$\(\(|[^"\\$]|\$(?!\())+/
-const RE_STRING_VARIABLE =
-  /^\$(?:\{[a-zA-Z_][a-zA-Z\d_]*(?:\[[^\]\n]*\])?\}|[a-zA-Z_][a-zA-Z\d_]*|[@*#?$!0-9-])/
+const RE_STRING_VARIABLE = /^\$(?:\{[a-zA-Z_][a-zA-Z\d_]*(?:\[[^\]\n]*\])?\}|[a-zA-Z_][a-zA-Z\d_]*|[@*#?$!0-9-])/
 const RE_STRING_SINGLE_QUOTE_CONTENT = /^[^']+/
 const RE_STRING_BACKTICK_QUOTE_CONTENT = /^[^`]+/
 const RE_KEYWORD =
@@ -91,8 +90,7 @@ const RE_COMMAND_SEPARATOR = /^(?:&&|\|\||[;&|])/
 const RE_PUNCTUATION = /^[:,;\{\}\[\]\.=\(\)<>\!\|\+\&\>\)]/
 const RE_NUMERIC = /^\d+(?=\s|[;<>]|$)/
 const RE_FUNCTION_NAME = /^\w+(?=\s*\()/
-const RE_HEREDOC_START =
-  /^<<(-?)(?!<)[ \t]*(?:'([^']+)'|"([^"]+)"|([^\s;&|()<>]+))/
+const RE_HEREDOC_START = /^<<(-?)(?!<)[ \t]*(?:'([^']+)'|"([^"]+)"|([^\s;&|()<>]+))/
 const RE_STRING_ESCAPE = /^\\./
 const RE_BRACED_VARIABLE_START = /^\$\{(?:[a-zA-Z_]\w*|[0-9]+|[@*#?$!-])/
 const RE_LITERAL_DOLLAR = /^\$/
@@ -124,8 +122,7 @@ export const isEqualLineState = (lineStateA, lineStateB) => {
   return (
     lineStateA.state === lineStateB.state &&
     lineStateA.stringEnd === lineStateB.stringEnd &&
-    JSON.stringify(lineStateA.pendingHeredocs) ===
-      JSON.stringify(lineStateB.pendingHeredocs) &&
+    JSON.stringify(lineStateA.pendingHeredocs) === JSON.stringify(lineStateB.pendingHeredocs) &&
     JSON.stringify(lineStateA.stack) === JSON.stringify(lineStateB.stack)
   )
 }
@@ -145,10 +142,7 @@ const isHeredocEnd = (line, heredoc) => {
 
 const isInsideArithmeticExpression = (line, index) => {
   const before = line.slice(0, index)
-  const arithmeticStart = Math.max(
-    before.lastIndexOf('$(('),
-    before.lastIndexOf('(('),
-  )
+  const arithmeticStart = Math.max(before.lastIndexOf('$(('), before.lastIndexOf('(('))
   const arithmeticEnd = before.lastIndexOf('))')
   return arithmeticStart > arithmeticEnd
 }
@@ -181,8 +175,7 @@ export const tokenizeLine = (line, lineState) => {
       if (line.length > 0) {
         tokens.push(TokenType.Punctuation, line.length)
       }
-      state =
-        pendingHeredocs.length > 0 ? State.InsideEof : State.TopLevelContent
+      state = pendingHeredocs.length > 0 ? State.InsideEof : State.TopLevelContent
     } else {
       if (line.length > 0) {
         tokens.push(TokenType.String, line.length)
@@ -488,10 +481,7 @@ export const tokenizeLine = (line, lineState) => {
               token = TokenType.Keyword
               break
           }
-        } else if (
-          (next = part.match(RE_HEREDOC_START)) &&
-          isHeredocStart(line, index)
-        ) {
+        } else if ((next = part.match(RE_HEREDOC_START)) && isHeredocStart(line, index)) {
           token = TokenType.Punctuation
           state = State.TopLevelContent
           stringEnd = getHeredocDelimiter(next)
@@ -504,24 +494,15 @@ export const tokenizeLine = (line, lineState) => {
           stack.push(state, State.InsideCommandSubstitution)
           commandStart = index + next[0].length
           state = State.TopLevelContent
-        } else if (
-          isInsideCommandSubstitution(stack) &&
-          (next = part.match(RE_PARENTHESIS_OPEN))
-        ) {
+        } else if (isInsideCommandSubstitution(stack) && (next = part.match(RE_PARENTHESIS_OPEN))) {
           token = TokenType.Punctuation
           stack.push(State.InsideParenthesis)
           state = State.TopLevelContent
-        } else if (
-          stack.at(-1) === State.InsideParenthesis &&
-          (next = part.match(RE_COMMAND_SUBSTITUTION_END))
-        ) {
+        } else if (stack.at(-1) === State.InsideParenthesis && (next = part.match(RE_COMMAND_SUBSTITUTION_END))) {
           token = TokenType.Punctuation
           stack.pop()
           state = State.TopLevelContent
-        } else if (
-          stack.at(-1) === State.InsideCommandSubstitution &&
-          (next = part.match(RE_COMMAND_SUBSTITUTION_END))
-        ) {
+        } else if (stack.at(-1) === State.InsideCommandSubstitution && (next = part.match(RE_COMMAND_SUBSTITUTION_END))) {
           token = TokenType.Punctuation
           stack.pop()
           state = stack.pop() || State.TopLevelContent
@@ -529,10 +510,7 @@ export const tokenizeLine = (line, lineState) => {
           token = TokenType.Punctuation
           commandStart = index + next[0].length
           state = State.TopLevelContent
-        } else if (
-          index === commandStart &&
-          (next = part.match(RE_COMMAND_WITH_ARGUMENTS))
-        ) {
+        } else if (index === commandStart && (next = part.match(RE_COMMAND_WITH_ARGUMENTS))) {
           token = TokenType.Function
           state = State.AfterFunctionName
         } else if ((next = part.match(RE_PUNCTUATION))) {
@@ -652,15 +630,9 @@ export const tokenizeLine = (line, lineState) => {
         if ((next = part.match(RE_WHITESPACE))) {
           token = TokenType.Whitespace
           state = State.AfterFunctionName
-        } else if (
-          index === sudoCommandStart &&
-          (next = part.match(RE_SUDO_COMMAND))
-        ) {
+        } else if (index === sudoCommandStart && (next = part.match(RE_SUDO_COMMAND))) {
           token = TokenType.Function
-        } else if (
-          (next = part.match(RE_HEREDOC_START)) &&
-          isHeredocStart(line, index)
-        ) {
+        } else if ((next = part.match(RE_HEREDOC_START)) && isHeredocStart(line, index)) {
           token = TokenType.Punctuation
           state = State.AfterFunctionName
           stringEnd = getHeredocDelimiter(next)
@@ -673,24 +645,15 @@ export const tokenizeLine = (line, lineState) => {
           stack.push(state, State.InsideCommandSubstitution)
           commandStart = index + next[0].length
           state = State.TopLevelContent
-        } else if (
-          isInsideCommandSubstitution(stack) &&
-          (next = part.match(RE_PARENTHESIS_OPEN))
-        ) {
+        } else if (isInsideCommandSubstitution(stack) && (next = part.match(RE_PARENTHESIS_OPEN))) {
           token = TokenType.Punctuation
           stack.push(State.InsideParenthesis)
           state = State.AfterFunctionName
-        } else if (
-          stack.at(-1) === State.InsideParenthesis &&
-          (next = part.match(RE_COMMAND_SUBSTITUTION_END))
-        ) {
+        } else if (stack.at(-1) === State.InsideParenthesis && (next = part.match(RE_COMMAND_SUBSTITUTION_END))) {
           token = TokenType.Punctuation
           stack.pop()
           state = State.AfterFunctionName
-        } else if (
-          stack.at(-1) === State.InsideCommandSubstitution &&
-          (next = part.match(RE_COMMAND_SUBSTITUTION_END))
-        ) {
+        } else if (stack.at(-1) === State.InsideCommandSubstitution && (next = part.match(RE_COMMAND_SUBSTITUTION_END))) {
           token = TokenType.Punctuation
           stack.pop()
           state = stack.pop() || State.TopLevelContent
@@ -701,10 +664,7 @@ export const tokenizeLine = (line, lineState) => {
           token = TokenType.Punctuation
           commandStart = index + next[0].length
           state = State.TopLevelContent
-        } else if (
-          (next = part.match(RE_STRING_VARIABLE)) ||
-          (next = part.match(RE_BRACED_VARIABLE_START))
-        ) {
+        } else if ((next = part.match(RE_STRING_VARIABLE)) || (next = part.match(RE_BRACED_VARIABLE_START))) {
           token = TokenType.VariableName
           state = State.AfterFunctionName
         } else if ((next = part.match(RE_NUMERIC))) {
@@ -728,11 +688,7 @@ export const tokenizeLine = (line, lineState) => {
         } else if ((next = part.match(RE_BACKSLASH_AT_END))) {
           token = TokenType.Text
           continued = true
-        } else if (
-          (next = part.match(RE_ESCAPED)) ||
-          (next = part.match(RE_UNQUOTED_ARGUMENT)) ||
-          (next = part.match(RE_LITERAL_DOLLAR))
-        ) {
+        } else if ((next = part.match(RE_ESCAPED)) || (next = part.match(RE_UNQUOTED_ARGUMENT)) || (next = part.match(RE_LITERAL_DOLLAR))) {
           token = TokenType.String
           state = State.AfterFunctionName
         } else if ((next = part.match(RE_PUNCTUATION))) {

@@ -75,11 +75,7 @@ const getNewLinesJs = (linesJs, linesExtra, linesFunctions) => {
     throw new Error('function end index not found')
   }
   const caseLinesFunctions = getCaseLinesFunctions(linesFunctions)
-  const linesToken = [
-    `              token = TokenType.Function`,
-    `              state = State.AfterFunctionName`,
-    '              break',
-  ]
+  const linesToken = [`              token = TokenType.Function`, `              state = State.AfterFunctionName`, '              break']
   const newLinesJs = [
     ...linesJs.slice(0, keywordLine + 1),
     regexLine,
